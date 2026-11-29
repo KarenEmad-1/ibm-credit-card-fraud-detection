@@ -5,6 +5,7 @@ import { Cases } from "./screens/cases.js";
 import { Triage } from "./screens/triage.js";
 import { Shortcut } from "./screens/shortcut.js";
 import { Lab } from "./screens/lab.js";
+import { Cascade } from "./screens/cascade.js";
 
 const SCREENS = [
   { id: "tape", key: "1", label: "TAPE", title: "Live tape", Comp: Tape,
@@ -19,6 +20,8 @@ const SCREENS = [
     brief: "The best model scores 0.87 on the 2019 test year. Hide merchant geography and see what's left. This is the project's main finding." },
   { id: "lab", key: "6", label: "LAB", title: "Model lab", Comp: Lab,
     brief: "The evidence behind the screens: PR curves, a threshold simulator and per-segment performance for every model." },
+  { id: "cascade", key: "7", label: "CASCADE", title: "Two-stage cascade", Comp: Cascade,
+    brief: "A cheap gate decides which transactions CatBoost even sees. How much traffic can it skip before fraud slips through? Validation 2018 only." },
 ];
 
 const BOOT_LINES = (m) => [
@@ -58,11 +61,11 @@ function Help({ onClose }) {
     <div class="help" onClick=${(e) => e.stopPropagation()}>
       <div class="pane-h"><span class="pane-t">HELP · ABOUT THIS CONSOLE</span><span class="pane-r">[ESC] close</span></div>
       <div class="help-b">
-        <p><b>What this is.</b> Fraud detection on 24.4M synthetic card transactions (IBM, 1991–2020). The models are logistic regression, random forest, CatBoost and an FT-Transformer, trained on 1991–2017 and validated on 2018. 2019 is a test year scored exactly once. A feed-forward network (MLP) was added after that and is shown in the VAL-2018 view only: it is never scored on test.</p>
+        <p><b>What this is.</b> Fraud detection on 24.4M synthetic card transactions (IBM, 1991–2020). The models are logistic regression, random forest, CatBoost and an FT-Transformer, trained on 1991–2017 and validated on 2018. 2019 is a test year scored exactly once. A feed-forward network (MLP) and a two-stage cascade ([7] CASCADE) were added after that and are shown in the VAL-2018 view only: they are never scored on test.</p>
         <p><b>Rules the project follows.</b> The split is chronological, per-card features use only past transactions, no feature uses fraud labels, thresholds are chosen on validation, and the test year is sealed until the end.</p>
         <p><b>Main finding.</b> Most of the score comes from merchant geography. In this synthetic data, foreign in-store transactions are 94% of 2018 validation fraud and all 2019 test fraud. See [5] SHORTCUT.</p>
         <table class="keys">
-          <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>switch screen</td><td><kbd>M</kbd></td><td>next model</td></tr>
+          <tr><td><kbd>1</kbd>–<kbd>7</kbd></td><td>switch screen</td><td><kbd>M</kbd></td><td>next model</td></tr>
           <tr><td><kbd>SPACE</kbd></td><td>play / pause tape</td><td><kbd>+</kbd> <kbd>−</kbd></td><td>tape speed</td></tr>
           <tr><td><kbd>F</kbd> <kbd>L</kbd> <kbd>N</kbd></td><td>hunt: fraud / legit / next</td><td><kbd>T</kbd></td><td>amber / green phosphor</td></tr>
           <tr><td><kbd>?</kbd></td><td>this help</td><td><kbd>ESC</kbd></td><td>close</td></tr>
@@ -132,7 +135,7 @@ build data with: python scripts/build_dashboard_data.py --split val</pre></div>`
 
   const cur = SCREENS.find((s) => s.id === screen) || SCREENS[0];
   const mm = meta.models.find((x) => x.key === model);
-  const ctx = { meta, split, model, modelMeta: mm, setModel, setStatus, keys, go: setScreen };
+  const ctx = { meta, split, setSplit, model, modelMeta: mm, setModel, setStatus, keys, go: setScreen };
   const Comp = cur.Comp;
 
   return html`<${Ctx.Provider} value=${ctx}>
@@ -160,7 +163,7 @@ build data with: python scripts/build_dashboard_data.py --split val</pre></div>`
 
       ${meta.sample ? html`<div class="sample-banner" role="note"><b>▲ SAMPLE DATA</b> ${meta.sample.start} → ${meta.sample.end}:${" "}
         ${fmtInt(meta.n_transactions)} of ${fmtInt(meta.full_year.n_transactions)} ${meta.split === "test" ? "test-year" : "validation-year"} transactions (${fmtInt(meta.n_frauds)} of ${fmtInt(meta.full_year.n_frauds)} frauds).
-        ${" "}Full-year results: PR-AUC, PR and threshold curves, model board, SHORTCUT. Sample only: replay, threshold simulator figures, segments, game, cases and triage.
+        ${" "}Full-year results: PR-AUC, PR and threshold curves, model board, SHORTCUT, CASCADE. Sample only: replay, threshold simulator figures, segments, game, cases and triage.
         ${STATIC ? " Static demo, no server: scores, segments and SHAP were computed in advance, the rest runs in your browser." : ""}</div>` : null}
       <div class="brief"><span class="brief-t">${cur.key} · ${upper(cur.title)}</span><span class="brief-x">${cur.brief}</span></div>
 

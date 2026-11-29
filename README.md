@@ -135,8 +135,9 @@ uvicorn api.main:app --port 8000                      # open http://localhost:80
 | 4 | TRIAGE | One shift with a limited investigation budget: pick alerts, then compare your dollars recovered with ranking by score, by score × amount, and with hindsight |
 | 5 | SHORTCUT | Switches geography off and shows test PR-AUC fall from 0.873 to 0.481 (validation: 0.864 to 0.480): the project's main finding |
 | 6 | LAB | PR curves, model board, threshold simulator and per-segment metrics |
+| 7 | CASCADE | Validation only: slide the share of traffic a cheap gate sends to CatBoost and watch catches kept, fraud caught and compute; see 2018's fraud mix change in November |
 
-The LEDGER menu switches between the 2019 test year and the 2018 validation year. The validation view also has the ablation variants and the MLP, which has no test score. `M` cycles the model, `T` switches between amber and green phosphor, and `?` opens help. API docs are at `/docs`.
+The LEDGER menu switches between the 2019 test year and the 2018 validation year. The validation view also has the ablation variants, the MLP and the cascade, none of which has a test score. `M` cycles the model, `T` switches between amber and green phosphor, and `?` opens help. API docs are at `/docs`.
 
 ## Run it with Docker
 

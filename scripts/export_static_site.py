@@ -129,7 +129,7 @@ def export_split(d, data: Path) -> int:
     write_json(data / "static.json", {
         "n_rows": len(d.tx), "columns": columns, "dictionaries": dictionaries,
         "models": performance.models(split), "curves": performance.curves(split),
-        "drift": performance.drift(split), "ablations": performance.ablations(),
+        "drift": performance.drift(split), "ablations": performance.ablations(), "cascade": performance.cascade(),
         "segments": {k: performance.segments(k, split, None) for k in d.model_keys},
         "attacks": attacks, "triage_days": play.triage_days(split, **TRIAGE_DAYS), "game": pools,
         "shap": {"model": shap_model, "shards": SHAP_SHARDS, "features": features},

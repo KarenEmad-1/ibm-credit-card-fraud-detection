@@ -129,6 +129,12 @@ def main() -> None:
         fail(f"empty triage queue for {day}")
     ok(f"triage {day}: {len(queue)} alerts in the queue")
 
+    # 4b. cascade results (notebook 10) ship as report CSVs in the image
+    cascade = get_json(base, "/api/cascade")
+    if not cascade["available"]:
+        fail(f"cascade results incomplete: only {sorted(cascade['tables'])}")
+    ok(f"cascade: {len(cascade['tables']['report'])} gates reported, {len(cascade['tables']['sweep'])} sweep points")
+
     # 5. server-sent events arrive promptly (a buffering proxy would hold them back)
     t0 = time.perf_counter()
     req = urllib.request.Request(f"{base}/api/replay?model={key}&speed=600",

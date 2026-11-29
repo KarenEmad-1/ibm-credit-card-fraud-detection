@@ -79,7 +79,7 @@ for (const split of splitList) {
   const sp = (params = {}) => ({ ...params, split });
 
   // 1. Saved responses
-  for (const path of ["/api/models", "/api/curves", "/api/drift", "/api/ablations"]) await same(path, sp());
+  for (const path of ["/api/models", "/api/curves", "/api/drift", "/api/ablations", "/api/cascade"]) await same(path, sp());
   const meta = await api("/api/models", sp());
   const { models } = meta;
   const days = (await same("/api/triage/days", sp({ n: 14, seed: 7 }))).days;

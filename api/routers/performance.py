@@ -74,6 +74,23 @@ def segments(key: str, split: str | None = None, t: float | None = Query(None, g
     return {"model": key, "threshold": t, "rows": d.segments(key, t)}
 
 
+@router.get("/cascade")
+def cascade():
+    """Notebook 10 results: a cheap gate in front of CatBoost, validation 2018 only.
+    Cutoffs were chosen on January-June and are reported on July-December; the sweep
+    curves and the fraud mix by month come from the full halves, not a sample bundle."""
+    files = {"choice": "cascade_val_h1.csv", "report": "cascade_val_h2.csv", "cost": "cascade_latency.csv",
+             "sweep": "cascade_sweep.csv", "fraud_mix": "cascade_fraud_mix.csv"}
+    tables = {}
+    for name, file in files.items():
+        path = REPORTS_DIR / file
+        if path.exists():
+            df = pd.read_csv(path)
+            tables[name] = df.where(df.notna(), None).to_dict(orient="records")
+    return {"available": len(tables) == len(files), "tables": tables,
+            "target": 0.95, "chosen_on": "2018-01 to 2018-06", "reported_on": "2018-07 to 2018-12"}
+
+
 @router.get("/ablations")
 def ablations():
     """Notebook 07 results: whatever it has written so far."""

@@ -222,7 +222,7 @@ function createSplitBackend(load) {
     const p = Object.fromEntries(Object.entries(params).filter(([, v]) => v != null));
     const [a, b, d, ...more] = path.replace(/^\/api\//, "").split("/").map(decodeURIComponent);
     if (!more.length) {
-      if (["models", "curves", "drift", "ablations"].includes(a) && b === undefined) return (await meta())[a];
+      if (["models", "curves", "drift", "ablations", "cascade"].includes(a) && b === undefined) return (await meta())[a];
       if (a === "threshold" && b) return threshold(b, p);
       if (a === "segments" && b) { const mm = await modelMeta(b); return (await meta()).segments[mm.key]; }
       if (a === "game" && b === "round") return gameRound(p);
