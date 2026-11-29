@@ -21,6 +21,7 @@ End-to-end fraud detection on **24.4 million** credit card transactions (IBM's s
 | Four selection methods agree on dropping 6 of 36 features, with no loss in validation PR-AUC | Every model uses the same 30 selected features |
 | Tuned CatBoost has a validation PR-AUC of 0.900 with `merchant_state`, 0.864 without it and 0.480 with the direct geography features removed | The geographic shortcut is large, so results are reported with and without it |
 | User snapshot features (age, income, FICO…) add nothing | Excluded: leakage risk with no benefit |
+| A plain feed-forward network (MLP) scores 0.455 validation PR-AUC with geography and **0.161 without it**, vs the FT-Transformer's 0.424 without it | The FT-Transformer's architecture is what makes it competitive, not just being a neural network. The MLP is scored on validation only ([details](#add-on-feed-forward-network-validation-only)) |
 
 ## Approach
 
@@ -53,6 +54,9 @@ The test year (1.72M transactions, 2,087 frauds) was scored **once**, after ever
 | Random Forest | 0.483 | **0.463** | 0.443–0.485 | 0.737 |
 | FT-Transformer | 0.424 | **0.417** | 0.392–0.441 | 0.478 |
 | Logistic regression | 0.020 | **0.011** | 0.010–0.013 | 0.132 |
+| MLP (add-on)* | 0.161 | — | — | — |
+
+\* The MLP was added after the test year was scored, so it has no test score by design. It is scored on 2018 validation only (B 0.161, A 0.455); see [Add-on: feed-forward network](#add-on-feed-forward-network-validation-only).
 
 - **Validation scores held on test.** Every B model is within 0.02 of its validation score, so model selection did not overfit validation.
 - **CatBoost and Random Forest are statistically tied** on B: CatBoost leads by 0.018, with a paired bootstrap CI of −0.012 to +0.044. Both beat FT-Transformer significantly. Gradient-boosted and bagged trees beat the deep tabular model here.
