@@ -1,0 +1,47 @@
+--- tree gate A ---
+|--- is_new_merchant_for_card <= 0.500
+|   |--- is_online <= 0.500
+|   |   |--- is_international <= 0.500
+|   |   |   |--- class: 0
+|   |   |--- is_international >  0.500
+|   |   |   |--- class: 0
+|   |--- is_online >  0.500
+|   |   |--- mcc <= 34.500
+|   |   |   |--- class: 1
+|   |   |--- mcc >  34.500
+|   |   |   |--- class: 0
+|--- is_new_merchant_for_card >  0.500
+|   |--- merchant_city_freq <= 0.060
+|   |   |--- secs_since_prev_txn <= 8370.000
+|   |   |   |--- class: 0
+|   |   |--- secs_since_prev_txn >  8370.000
+|   |   |   |--- class: 0
+|   |--- merchant_city_freq >  0.060
+|   |   |--- secs_since_prev_txn <= 11790.000
+|   |   |   |--- class: 1
+|   |   |--- secs_since_prev_txn >  11790.000
+|   |   |   |--- class: 0
+
+--- tree gate B ---
+|--- is_new_merchant_for_card <= 0.500
+|   |--- is_online <= 0.500
+|   |   |--- amt_card_zscore <= 2.606
+|   |   |   |--- class: 0
+|   |   |--- amt_card_zscore >  2.606
+|   |   |   |--- class: 0
+|   |--- is_online >  0.500
+|   |   |--- mcc <= 34.500
+|   |   |   |--- class: 1
+|   |   |--- mcc >  34.500
+|   |   |   |--- class: 0
+|--- is_new_merchant_for_card >  0.500
+|   |--- is_online <= 0.500
+|   |   |--- secs_since_prev_txn <= 8370.000
+|   |   |   |--- class: 0
+|   |   |--- secs_since_prev_txn >  8370.000
+|   |   |   |--- class: 0
+|   |--- is_online >  0.500
+|   |   |--- secs_since_prev_txn <= 11790.000
+|   |   |   |--- class: 1
+|   |   |--- secs_since_prev_txn >  11790.000
+|   |   |   |--- class: 0

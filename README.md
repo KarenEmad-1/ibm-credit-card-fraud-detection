@@ -6,7 +6,7 @@ End-to-end fraud detection on **24.4 million** credit card transactions (IBM's s
 
 > **Live demo:** https://karenemad-1.github.io/ibm-credit-card-fraud-detection/ (static: a January 2019 test sample and a January 2018 validation sample, see [CI and deployment](#ci-and-deployment))
 >
-> **Status:** complete. All four models were scored once on the 2019 test year (see [Results](#results-2019-test-year)). A feed-forward network was added afterwards and is reported on validation only (see [MLP](#add-on-feed-forward-network-validation-only)).
+> **Status:** complete. All four models were scored once on the 2019 test year (see [Results](#results-2019-test-year)). A feed-forward network was added afterwards and is reported on validation only (see [MLP](#add-on-feed-forward-network-validation-only)), as is a two-stage cascade (see [Cascade](#add-on-two-stage-cascade-validation-only)).
 
 ## Key findings
 
@@ -22,6 +22,7 @@ End-to-end fraud detection on **24.4 million** credit card transactions (IBM's s
 | Tuned CatBoost has a validation PR-AUC of 0.900 with `merchant_state`, 0.864 without it and 0.480 with the direct geography features removed | The geographic shortcut is large, so results are reported with and without it |
 | User snapshot features (age, income, FICO…) add nothing | Excluded: leakage risk with no benefit |
 | A plain feed-forward network (MLP) scores 0.455 validation PR-AUC with geography and **0.161 without it**, vs the FT-Transformer's 0.424 without it | The FT-Transformer's architecture is what makes it competitive, not just being a neural network. The MLP is scored on validation only ([details](#add-on-feed-forward-network-validation-only)) |
+| A cheap gate in front of CatBoost ("System 1" before "System 2") sent only **0.7%** of traffic to CatBoost using `is_international` alone, but kept just **88.5%** of its catches once online and domestic fraud appeared in November 2018. Without geography, only logistic regression kept 95%, at 12% of traffic and about 3.8× less compute | A fast screen is only as good as the fraud pattern it was written for: it needs drift monitoring like any model. Validation only ([details](#add-on-two-stage-cascade-validation-only)) |
 
 ## Approach
 
@@ -41,6 +42,7 @@ End-to-end fraud detection on **24.4 million** credit card transactions (IBM's s
 7. ~~Ablations: geographic shortcut, user-snapshot leakage, per-segment performance~~ ([`07_ablations.ipynb`](notebooks/07_ablations.ipynb))
 8. ~~Final evaluation of all models on the 2019 test year (once), with bootstrap confidence intervals and SHAP~~ ([`08_final_evaluation.ipynb`](notebooks/08_final_evaluation.ipynb))
 9. ~~Add-on: feed-forward network (MLP), validation only~~ ([`09_mlp.ipynb`](notebooks/09_mlp.ipynb))
+10. ~~Add-on: two-stage cascade (fast gate, then CatBoost), validation only~~ ([`10_cascade.ipynb`](notebooks/10_cascade.ipynb))
 
 Every model uses the same split, the same metrics (PR-AUC, recall at fixed precision) and a decision threshold chosen on validation. The original reasoning behind the phases is in section 8 of the EDA notebook.
 
@@ -89,6 +91,29 @@ It uses the same protocol as the other four: the same features and sampling, the
 - The ranking is unchanged: trees > FT-Transformer > MLP > logistic regression.
 
 The MLP appears in the dashboard's VAL-2018 view and never in the TEST view.
+
+## Add-on: two-stage cascade (validation only)
+
+Production fraud systems rarely run their heaviest model on every transaction. A cheap first stage ("System 1": fast, rough) screens everything, and the expensive model ("System 2") scores only what passes. The question: **how much traffic can a cheap gate keep away from CatBoost while keeping 95% of the frauds CatBoost catches on its own?**
+
+- **Three gates, fixed in advance:** **R**, five hand rules from the EDA (new merchant, amount ≥ 2 SD above the card's norm, another transaction in the last hour, a recent error, online), plus `is_international` for variant A. **T**, a depth-3 decision tree trained on 2010–2017. **L**, the existing tuned logistic regression.
+- **Stage 2** is the frozen CatBoost A or B with its existing threshold. Transactions the gate rejects rank below every scored one.
+- **Leakage control:** each gate's cutoff and the winning gate are chosen on **January–June 2018** and reported **once** on **July–December 2018**. The 2019 test year is not used.
+
+| Variant | Chosen gate | Sent to CatBoost | Recall kept (95% CI) | Target met? | All frauds caught: cascade vs alone | Cost vs CatBoost alone |
+|---|---|---|---|---|---|---|
+| A (with geography) | R: hand rules | 0.7% | 88.5% (86.4–90.3%) | **no** | 69.7% vs 78.8% | about 14× cheaper |
+| B (geography removed) | L: logistic regression | 12.1% | 96.0% (94.2–97.3%) | yes | 46.7% vs 48.6% | about 3.8× cheaper |
+
+"Recall kept" is relative to the frauds CatBoost alone catches. "All frauds caught" is the share of every July–December fraud.
+
+- **With geography, the gate the first half chose broke in the second half.** From January to October 2018, every fraud was international in-store, so "international only" kept 100% of CatBoost's catches on January–June while sending it 0.7% of traffic. In November, 151 online and domestic frauds appeared, and the frozen rule missed them. The depth-3 tree would have kept 100% at 15% of traffic, about 4× cheaper, but that is hindsight: choosing it now would mean choosing on July–December.
+- **This is one shift, not a trend.** It rests on two months and 151 frauds, and the 2019 test year is again entirely international in-store, so the rule would probably have held there. The gate is fragile to a change in fraud type, not proven to fail.
+- **Without geography, only logistic regression works.** The rules and the tree could not drop any traffic on January–June and still keep 95%. Both describe training-era fraud (online, new merchants), while 2018 fraud was almost all in-store international. Logistic regression meets the target at 12% of traffic. Compiled to a dot product (0.15 µs per transaction, reproducing the sklearn scores exactly), it makes the cascade about 3.8× cheaper, at a cost of 0.056 PR-AUC (0.459 vs 0.515) and 26 of 1,344 frauds.
+- **Serving matters.** Timed through sklearn's preprocessing, the same logistic regression costs 1.2 µs, more than CatBoost's ~1 µs, and the cascade looks 1.3× slower.
+- **Takeaway:** a cascade pays off when stage 2 is expensive (a GPU model, external lookups, a human analyst). Its gate is a model too: it inherits shortcuts and needs drift monitoring.
+
+Figure: [`cascade_tradeoff.png`](reports/figures/cascade_tradeoff.png). Tables: `reports/cascade_val_h1.csv` (choice), `reports/cascade_val_h2.csv` (report), `reports/cascade_latency.csv`, `reports/cascade_tree_rules.txt`.
 
 ## Dashboard: FRAUD-OPS
 
@@ -161,7 +186,8 @@ The container holds about 1 GiB in memory. The data and models come from a [GitH
 │   ├── 06_ft_transformer.ipynb
 │   ├── 07_ablations.ipynb            # geography, user snapshots, segments
 │   ├── 08_final_evaluation.ipynb     # single test-year scoring, bootstrap CIs, SHAP
-│   └── 09_mlp.ipynb                  # add-on: feed-forward network, validation only
+│   ├── 09_mlp.ipynb                  # add-on: feed-forward network, validation only
+│   └── 10_cascade.ipynb              # add-on: fast gate + CatBoost cascade, validation only
 ├── src/
 │   ├── data.py               # loading, cleaning, Parquet caching, checked user/card joins
 │   ├── features.py           # split definition, leakage-safe feature engineering, encoders
@@ -169,6 +195,7 @@ The container holds about 1 GiB in memory. The data and models come from a [GitH
 │   ├── evaluation.py         # one metric protocol for every model (PR-AUC, recall@precision)
 │   ├── ft_transformer.py     # FT-Transformer written directly in PyTorch
 │   ├── mlp.py                # MLP trained with the FT-Transformer's loop
+│   ├── cascade.py            # stage-1 gates (rules, depth-3 tree) and cascade metrics
 │   └── final_models.py       # frozen training recipes reused by notebooks 07-09
 ├── reports/
 │   ├── figures/              # PR curves, SHAP plots, EDA figures
@@ -188,7 +215,8 @@ The container holds about 1 GiB in memory. The data and models come from a [GitH
 │   ├── export_static_site.py     # builds the GitHub Pages demo
 │   └── check_static_site.mjs     # compares the demo with the API
 ├── tests/
-│   └── test_leakage.py       # truncation, brute-force recount and encoder leakage tests
+│   ├── test_leakage.py       # truncation, brute-force recount and encoder leakage tests
+│   └── test_cascade.py       # cutoff choice and cascade metrics on hand-made arrays
 ├── .github/workflows/ci.yml  # lint, test, build, smoke test, publish
 ├── deploy/nginx.conf         # optional proxy for testing the live replay
 ├── Dockerfile
