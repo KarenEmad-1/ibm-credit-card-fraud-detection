@@ -2,10 +2,16 @@
 
 [![CI](https://github.com/KarenEmad-1/ibm-credit-card-fraud-detection/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KarenEmad-1/ibm-credit-card-fraud-detection/actions/workflows/ci.yml)
 
-End-to-end fraud detection on **24.4 million** credit card transactions (IBM's synthetic dataset, 2,000 users, 1991–2020). The work starts with a careful EDA and a leakage-checked feature pipeline before any model is trained.
+Fraud detection on **24.4 million** synthetic credit card transactions (IBM, 2,000 users, 1991–2020), where only 0.12% are fraud. Models are trained on years up to 2017, tuned on 2018, and the 2019 test year is scored once, with leakage tested in pytest. On that test year, CatBoost reaches a **PR-AUC of 0.48 without geography features, about 400× the 0.0012 base rate** (statistically tied with Random Forest). The key finding is a **geography shortcut** in the data: transactions in foreign merchant states are 50–100% fraud versus about 0.03% at domestic ones, which looks like an artefact of the generator. With merchant geography, the same model scores 0.87, so the lower, more honest number is the headline.
 
-> **Live demo:** https://karenemad-1.github.io/ibm-credit-card-fraud-detection/ (static: a January 2019 test sample and a January 2018 validation sample, see [CI and deployment](#ci-and-deployment))
+> **Live demo (static):** https://karenemad-1.github.io/ibm-credit-card-fraud-detection/
 >
+> A static GitHub Pages copy of the dashboard, using January samples of 2019 (test) and 2018 (validation). It runs in your browser: no server and no hosted API. See [CI and deployment](#ci-and-deployment).
+
+![FRAUD-OPS SHORTCUT screen: CatBoost test PR-AUC falls from 0.873 to 0.481 when geography is removed](reports/figures/dashboard_shortcut.png)
+
+**Tech stack:** Python · pandas · scikit-learn · CatBoost · PyTorch · Optuna · SHAP · pytest · FastAPI · Preact + D3 · Docker · GitHub Actions
+
 > **Status:** complete. All four models were scored once on the 2019 test year (see [Results](#results-2019-test-year)). A feed-forward network was added afterwards and is reported on validation only (see [MLP](#add-on-feed-forward-network-validation-only)), as is a two-stage cascade (see [Cascade](#add-on-two-stage-cascade-validation-only)).
 
 ## Key findings
@@ -124,8 +130,6 @@ Production fraud systems rarely run their heaviest model on every transaction. A
 Figure: [`cascade_tradeoff.png`](reports/figures/cascade_tradeoff.png). Tables: `reports/cascade_val_h1.csv` (choice), `reports/cascade_val_h2.csv` (report), `reports/cascade_latency.csv`, `reports/cascade_tree_rules.txt`.
 
 ## Dashboard: FRAUD-OPS
-
-![FRAUD-OPS SHORTCUT screen: CatBoost test PR-AUC 0.873 with geography, and every model's drop without it](reports/figures/dashboard_shortcut.png)
 
 A fraud operations console in the style of a trading terminal. FastAPI serves the data, and the frontend is Preact + htm + D3 loaded as ES modules, so there is no build step. It serves only scores the notebooks already saved and never re-scores a split, so the 2019 test year stays sealed until notebook 08 has scored it once.
 
