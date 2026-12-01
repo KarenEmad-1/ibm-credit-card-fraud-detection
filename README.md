@@ -65,12 +65,20 @@ The test year (1.72M transactions, 2,087 frauds) was scored **once**, after ever
 - **Logistic regression B (0.011) is weak but not broken.** The fraud base rate is 0.0012, so a random ranking scores about 0.001 and LR B is roughly 9× chance. With geography removed, the remaining signal lives in interactions (channel × new merchant × amount vs the card's history), which a linear model can't represent without hand-built cross terms. That is why the tree models gain so much over it.
 - **The geographic shortcut is worth 0.39 PR-AUC** (CatBoost A − B, CI 0.378–0.410), which confirms the ablation finding on unseen data.
 
-**Limitations**
-- **All 2,087 test frauds are in-store international transactions**, none domestic or online (in validation, 94% were). The models are therefore tested on one fraud pattern. Within that segment, CatBoost B reaches 0.877 PR-AUC.
-- **Geography may still leak into B through `merchant_city_freq`.** It is the top SHAP feature for Random Forest B (0.39 of mean |SHAP|) and for CatBoost B and FT-Transformer B. Rare foreign cities may stand in for "international", as `zip_freq` did. The test year is spent, so this is reported here and not tested with another ablation.
-- The data is synthetic (see [Data](#data)).
-
 Figures: [`test_pr_curves.png`](reports/figures/test_pr_curves.png), [`shap_share_heatmap.png`](reports/figures/shap_share_heatmap.png), [`shap_beeswarms.png`](reports/figures/shap_beeswarms.png). Tables: `reports/test_*.csv`, `reports/shap_importance_share.csv`.
+
+### Limitations
+
+- **One fraud pattern in test.** All 2,087 test frauds are in-store international transactions, none domestic or online (in validation, 94% were). The models are therefore tested on one fraud pattern. Within that segment, CatBoost B reaches 0.877 PR-AUC. How well they catch other patterns, such as online or domestic fraud, is not measured.
+- **Geography may still leak into B through `merchant_city_freq`.** It is the top SHAP feature for Random Forest B (0.39 of mean |SHAP|) and for CatBoost B and FT-Transformer B. Rare foreign cities may stand in for "international", as `zip_freq` did. The test year is spent, so this is reported here and not tested with another ablation.
+- **The data is synthetic** (see [Data](#data)). Patterns reflect IBM's generator, so the numbers will not transfer directly to real card fraud.
+- **2020 is left out.** It has 336,500 transactions and 0 frauds, where about 400 were expected, so its labels look missing. The most recent year therefore can't be evaluated, and 2019 is the test year.
+- **The MLP and the cascade are scored on validation only.** Both were added after the test year was scored, so neither has a result on unseen data. Validation (2018) informed many choices, so a validation score can be optimistic. For the four main models without geography (B), it held on test (within 0.02), but the MLP and the cascade have no such check. The cascade's missed 95% target rests on one shift: two months and 151 frauds.
+- **The live demo uses a sample.** It holds January 2019 (test) and January 2018 (validation). Headline metrics and PR curves are the full-year ones, but everything computed live, such as the threshold simulator and triage, uses the sample.
+- **Scores are rankings, not probabilities.** Training undersamples normal transactions and the scores are not calibrated, so they are used to rank, with thresholds chosen on validation.
+- **Hyperparameters were tuned on A and reused for B**, so the B models might improve with their own tuning.
+- **The bootstrap resamples transactions, not cards** (200 resamples). Frauds on the same card are related, so the true uncertainty may be wider than the intervals shown.
+
 
 ## Add-on: feed-forward network (validation only)
 
@@ -129,7 +137,7 @@ uvicorn api.main:app --port 8000                      # open http://localhost:80
 
 | Key | Screen | What it does |
 |---|---|---|
-| 1 | TAPE | Replays the year live (server-sent events): a transaction tape, an alert queue whose labels arrive after a delay, alerts per hour, and feature drift (PSI vs training) |
+| 1 | TAPE | Replays the year live (server-sent events; the static demo replays its January sample in the browser instead): a transaction tape, an alert queue whose labels arrive after a delay, alerts per hour, and feature drift (PSI vs training) |
 | 2 | HUNT | Beat the model: judge 10 transactions as fraud or legit, with the card's recent history, then see every model's verdict and the SHAP reasons |
 | 3 | CASES | Card attack files: a timeline of one stolen card with risk score, time to detection and dollars lost before the first catch, plus SHAP for any point |
 | 4 | TRIAGE | One shift with a limited investigation budget: pick alerts, then compare your dollars recovered with ranking by score, by score × amount, and with hindsight |
@@ -137,7 +145,7 @@ uvicorn api.main:app --port 8000                      # open http://localhost:80
 | 6 | LAB | PR curves, model board, threshold simulator and per-segment metrics |
 | 7 | CASCADE | Validation only: slide the share of traffic a cheap gate sends to CatBoost and watch catches kept, fraud caught and compute; see 2018's fraud mix change in November |
 
-The LEDGER menu switches between the 2019 test year and the 2018 validation year. The validation view also has the ablation variants, the MLP and the cascade, none of which has a test score. `M` cycles the model, `T` switches between amber and green phosphor, and `?` opens help. API docs are at `/docs`.
+The LEDGER menu switches between the 2019 test year and the 2018 validation year. The validation view also has the ablation variants, the MLP and the cascade, none of which has a test score. `M` cycles the model, `T` switches between amber and green phosphor, and `?` opens help. API docs are at `/docs` when the FastAPI server is running (not on the static demo).
 
 ## Run it with Docker
 
@@ -168,7 +176,7 @@ The container holds about 1 GiB in memory. The data and models come from a [GitH
 4. **Sample:** builds the image that [`render.yaml`](render.yaml) describes and smoke-tests it under a hard 512 MB limit with no swap.
 5. **Static site:** exports the dashboard from that image and compares it with the running API, request by request ([`check_static_site.mjs`](scripts/check_static_site.mjs)). On `main`, the site is then published to GitHub Pages.
 
-**Live demo.** GitHub Pages runs no Python, so the live demo is a static copy of the dashboard. [`export_static_site.py`](scripts/export_static_site.py) saves the scores, segments and SHAP explanations through the API's own code, and [`static-backend.js`](dashboard/js/static-backend.js) does the rest in the browser: replay, threshold simulator, triage and card timelines. SHAP is precomputed for about 3,100–3,400 transactions per year, so the game draws from those. The FastAPI service itself runs from the Docker image above.
+**Live demo.** GitHub Pages runs no Python, so the live demo is a static copy of the dashboard. [`export_static_site.py`](scripts/export_static_site.py) saves the scores, segments and SHAP explanations through the API's own code, and [`static-backend.js`](dashboard/js/static-backend.js) does the rest in the browser: replay, threshold simulator, triage and card timelines. SHAP is precomputed for about 3,100–3,400 transactions per year, so the game draws from those. The FastAPI service itself runs only locally, from the Docker image above. There is no hosted API. [`render.yaml`](render.yaml) is a Render blueprint that CI builds and tests under a 512 MB limit; it is not deployed.
 
 **Sample mode.** The full test year does not fit in 512 MB or in a browser page, so the sample image and the live demo use a sample bundle: January 2019 of the test year (146,097 transactions, 203 frauds) and January 2018 of the validation year (146,357 transactions, 145 frauds), where the MLP appears. The headline metrics and PR curves there are still the full-year ones. Everything computed live, such as the threshold simulator and triage, uses the sample, and the dashboard shows a SAMPLE DATA banner.
 
