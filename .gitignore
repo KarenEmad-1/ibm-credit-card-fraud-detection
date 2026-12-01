@@ -40,3 +40,6 @@ dist/
 
 # Local interview prep notes (not published)
 docs/interview_questions.md
+
+# Local Claude Code settings (machine-specific paths)
+.claude/

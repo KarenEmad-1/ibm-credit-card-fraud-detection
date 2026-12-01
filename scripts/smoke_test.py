@@ -30,6 +30,13 @@ HEADLINE = "CatBoost B"
 EXPECTED_PR_AUC = 0.4808          # README: CatBoost B, 2019 test year
 EXPECTED_ALERTS = 2083
 EXPECTED_INTL = (13_329, 2_087)   # foreign in-store transactions and frauds, full 2019 test year
+LICENCES = {                      # dashboard/build.mjs ships these; a phrase each must contain
+    "preact-LICENSE.txt": "MIT License",
+    "htm-LICENSE.txt": "Apache License",
+    "d3-LICENSE.txt": "Permission to use, copy, modify",
+    "jetbrains-mono-OFL.txt": "SIL OPEN FONT LICENSE",
+    "vt323-OFL.txt": "SIL OPEN FONT LICENSE",
+}
 SSE_FIRST_EVENT_LIMIT_S = 10.0    # generous: a free host may be slow, but it must stream
 
 
@@ -162,6 +169,11 @@ def main() -> None:
         if "unpkg.com" in html or "jsdelivr" in html or "fonts.googleapis" in html:
             fail("index.html still references a CDN")
         ok("index.html loads Preact, D3 and fonts from the image")
+        for name, phrase in LICENCES.items():
+            with urllib.request.urlopen(f"{base}/vendor/licenses/{name}", timeout=30) as r:
+                if phrase not in r.read().decode():
+                    fail(f"vendor/licenses/{name} does not contain {phrase!r}")
+        ok(f"third-party licences served: {', '.join(LICENCES)}")
 
     print("all checks passed")
 

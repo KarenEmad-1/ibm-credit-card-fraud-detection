@@ -256,3 +256,5 @@ Download the data as described in [`data/README.md`](data/README.md), then run t
 ## Data
 
 [Credit Card Transactions](https://www.kaggle.com/datasets/ealtman2019/credit-card-transactions) by Erik Altman (IBM), on Kaggle. The data is **synthetic**: patterns reflect the generator, so results won't transfer directly to real fraud.
+
+**Licences.** The code is MIT ([`LICENSE`](LICENSE)). The data comes from IBM's TabFormer project under Apache-2.0 ([`licenses/`](licenses/)); every data bundle and the static demo include its `NOTICE`. The Docker image and the static demo ship the licences of Preact, htm, D3 and the JetBrains Mono and VT323 fonts in `vendor/licenses/`.

@@ -7,6 +7,7 @@
 //   vendor/preact-htm.js   htm's Preact standalone bundle (Preact + hooks + htm), copied
 //   vendor/d3.js           D3 bundled into one minified ES module by esbuild
 //   vendor/fonts.css       JetBrains Mono + VT323 (latin subsets), from @fontsource
+//   vendor/licenses/       the licence of every file above (MIT, Apache-2.0, ISC, SIL OFL 1.1)
 //   index.html             import map, modulepreload and font links pointed at vendor/
 //
 // Versions come from package-lock.json, so the build is repeatable. The build fails if
@@ -49,6 +50,18 @@ for (const [name, weights] of fonts) {
   }
 }
 writeFileSync(join(vendor, "fonts.css"), css);
+
+// 4b. Licences: each package's own licence file ships next to the copies above. Preact is
+// bundled inside htm's standalone file, so the preact package is installed only for this.
+const LICENCES = {
+  "preact-LICENSE.txt": "preact",
+  "htm-LICENSE.txt": "htm",
+  "d3-LICENSE.txt": "d3",
+  "jetbrains-mono-OFL.txt": "@fontsource/jetbrains-mono",
+  "vt323-OFL.txt": "@fontsource/vt323",
+};
+mkdirSync(join(vendor, "licenses"));
+for (const [file, pkg] of Object.entries(LICENCES)) cpSync(join(pkgDir(pkg), "LICENSE"), join(vendor, "licenses", file));
 
 // 5. Point index.html at the local copies
 const indexPath = join(out, "index.html");

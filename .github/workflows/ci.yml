@@ -154,6 +154,10 @@ jobs:
           docker run --rm --env-file render.env -v "$PWD/scripts:/app/scripts:ro" -v "$PWD/site:/site" \
             fraud-ops:sample python scripts/export_static_site.py /site
           ! grep -E 'unpkg\.com|jsdelivr|fonts\.googleapis' site/index.html
+          for f in vendor/licenses/preact-LICENSE.txt vendor/licenses/htm-LICENSE.txt vendor/licenses/d3-LICENSE.txt \
+                   vendor/licenses/jetbrains-mono-OFL.txt vendor/licenses/vt323-OFL.txt data/NOTICE data/LICENSE-IBM-DATA.txt; do
+            test -s "site/$f" || { echo "missing on the Pages site: $f"; exit 1; }
+          done
 
       - name: Compare the static site with the API
         run: node scripts/check_static_site.mjs site http://127.0.0.1:10000
