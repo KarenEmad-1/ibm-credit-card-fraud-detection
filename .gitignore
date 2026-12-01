@@ -37,3 +37,6 @@ models/
 
 # Packaged demo bundle (published as a GitHub Release asset)
 dist/
+
+# Local interview prep notes (not published)
+docs/interview_questions.md
