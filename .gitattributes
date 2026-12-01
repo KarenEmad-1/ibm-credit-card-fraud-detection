@@ -10,4 +10,6 @@ requirements*.txt   text eol=lf
 *.conf              text eol=lf
 *.sh                text eol=lf
 *.mjs               text eol=lf
+# The frontend build (dashboard/build.mjs) matches index.html line by line, so CRLF breaks it
+dashboard/**        text eol=lf
 dashboard/package*.json text eol=lf

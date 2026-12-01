@@ -1,7 +1,7 @@
 # One-command local run:  docker compose up --build   ->  http://localhost:8000
 #
 # Builds the image (downloading the demo bundle from the GitHub Release, checksum-pinned)
-# and runs it with the same settings as the hosted demo.
+# and runs it read-only, with a 2 GB memory cap.
 services:
   app:
     build:

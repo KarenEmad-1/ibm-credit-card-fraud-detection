@@ -149,7 +149,7 @@ The LEDGER menu switches between the 2019 test year and the 2018 validation year
 
 ## Run it with Docker
 
-No Python, no Kaggle download and no training needed. Either command serves the full 2019 test year on http://localhost:8000:
+No Python, no Kaggle download and no training needed. Either command serves the full 2019 test year on http://localhost:8000. The 2018 validation view (the MLP, the ablation variants and the cascade) is available in the static demo and when running from source, not in these Docker images.
 
 ```bash
 docker run --rm -p 8000:8000 ghcr.io/karenemad-1/ibm-credit-card-fraud-detection:latest   # published by CI
